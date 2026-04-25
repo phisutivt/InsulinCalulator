@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมคำนวณจ่ายยา Insulin</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f6f9; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px;
+        }
+        .container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+            width: 100%; 
+            max-width: 450px; 
+        }
+        h2 { 
+            text-align: center; 
+            color: #2c3e50; 
+            margin-bottom: 20px;
+        }
+        .input-group { 
+            margin-bottom: 15px; 
+        }
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            font-weight: bold; 
+            color: #34495e; 
+            font-size: 14px;
+        }
+        input { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #bdc3c7; 
+            border-radius: 6px; 
+            box-sizing: border-box; 
+            font-size: 16px;
+        }
+        .hint {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 4px;
+        }
+        button { 
+            width: 100%; 
+            padding: 14px; 
+            background-color: #e67e22; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 18px; 
+            font-weight: bold; 
+            transition: background-color 0.3s; 
+            margin-top: 10px;
+        }
+        button:hover { 
+            background-color: #d35400; 
+        }
+        .result { 
+            margin-top: 25px; 
+            display: none; 
+        }
+        .card {
+            background-color: #fdfefe;
+            border-left: 5px solid #3498db;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            color: #2c3e50;
+        }
+        .card.urgent {
+            border-left-color: #e74c3c; /* แยกสียาอายุสั้น 14 วันให้ชัดเจน */
+        }
+        .highlight {
+            font-size: 22px;
+            font-weight: bold;
+            color: #d35400;
+        }
+        .note {
+            font-size: 13px;
+            margin-top: 5px;
+            color: #7f8c8d;
+        }
+        .waste {
+            color: #e74c3c;
+        }
+        .good {
+            color: #27ae60;
+        }
+        .calc-display {
+            font-size: 14px;
+            color: #2980b9;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>💉 คำนวณจ่ายยา Insulin</h2>
+    
+    <div class="input-group">
+        <label for="dailyDose">ปริมาณยาที่ฉีดต่อวัน (Unit):</label>
+        <input type="text" id="dailyDose" placeholder="เช่น 15 หรือ 32+22">
+        <div class="hint">*สามารถใส่ตัวเลขบวกกันได้ เช่น 32+22 หรือ 10+10+5</div>
+    </div>
+    
+    <div class="input-group">
+        <label for="appointDays">จำนวนวันนัด (วัน):</label>
+        <input type="number" id="appointDays" placeholder="เช่น 90" min="1">
+    </div>
+
+    <button onclick="calculateInsulin()">คำนวณ</button>
+
+    <div class="result" id="resultBox">
+        <div id="doseSummary" class="calc-display"></div>
+        <div id="cardsContainer"></div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            calculateInsulin();
+        }
+    });
+
+    // ฟังก์ชันสำหรับคำนวณค่าจากข้อความ (รองรับการบวก ลบ คูณ หาร)
+    function parseMathExpression(inputStr) {
+        // กรองอนุญาตเฉพาะตัวเลขและเครื่องหมายคณิตศาสตร์ เพื่อความปลอดภัย
+        const sanitized = inputStr.replace(/[^-()\d/*+.]/g, '');
+        if (!sanitized) return NaN;
+        try {
+            // คำนวณผลลัพธ์
+            return new Function('return ' + sanitized)();
+        } catch (e) {
+            return NaN;
+        }
+    }
+
+    function calculateInsulin() {
+        const doseInput = document.getElementById('dailyDose').value;
+        const dailyDose = parseMathExpression(doseInput);
+        const appointDays = parseInt(document.getElementById('appointDays').value);
+        const resultBox = document.getElementById('resultBox');
+        const cardsContainer = document.getElementById('cardsContainer');
+        const doseSummary = document.getElementById('doseSummary');
+
+        if (isNaN(dailyDose) || isNaN(appointDays) || dailyDose <= 0 || appointDays <= 0) {
+            alert("กรุณากรอกตัวเลขหรือรูปแบบการคำนวณให้ถูกต้องครับ");
+            return;
+        }
+
+        // แสดงสรุปโดสรวมให้ผู้ใช้เห็นว่าระบบคำนวณบวกเลขถูกต้อง
+        doseSummary.innerHTML = `ประมวลผลโดสรวม: ${dailyDose} Unit / วัน`;
+
+        // ข้อมูลยาแต่ละชนิด (เพิ่มอายุยา maxDays เข้าไป)
+        const types = [
+            { name: 'ชนิด 1000 unit/ขวด', capacity: 1000, unitName: 'ขวด', maxDays: 30 },
+            { name: 'ชนิด 300 unit/หลอด', capacity: 300, unitName: 'หลอด', maxDays: 30 },
+            { name: 'ชนิด 450 unit/ด้าม', capacity: 450, unitName: 'ด้าม', maxDays: 30 },
+            { name: 'ชนิด 300 unit/ด้าม (อายุ 14 วัน)', capacity: 300, unitName: 'ด้าม', maxDays: 14 }
+        ];
+
+        let htmlContent = '';
+
+        types.forEach(type => {
+            let totalItems = 0;
+            let noteHTML = '';
+            
+            // หาว่ายา 1 ชิ้นใช้ได้กี่วัน (ปัดเศษลง)
+            let usableDays = Math.floor(type.capacity / dailyDose);
+
+            if (usableDays === 0) {
+                // กรณีโดสสูงเกินความจุของยา 1 ชิ้น
+                totalItems = Math.ceil((dailyDose * appointDays) / type.capacity);
+                noteHTML = `โดสสูงมาก ใช้หมดก่อนกำหนดอายุยา`;
+            } else {
+                // กฎวันหมดอายุ: บังคับสูงสุดตาม maxDays ของยาชนิดนั้นๆ (30 หรือ 14)
+                let effectiveDays = Math.min(type.maxDays, usableDays);
+                totalItems = Math.ceil(appointDays / effectiveDays);
+                
+                if (usableDays > type.maxDays) {
+                    // คำนวณยาที่เหลือทิ้ง
+                    let wasteUnits = type.capacity - (effectiveDays * dailyDose);
+                    noteHTML = `1 ${type.unitName} ใช้ได้ ${type.maxDays} วัน <span class="waste">(หมดอายุก่อน ทิ้งเศษ ${wasteUnits} unit)</span>`;
+                } else {
+                    noteHTML = `1 ${type.unitName} ใช้ได้ ${effectiveDays} วัน <span class="good">(ใช้หมดภายใน ${type.maxDays} วัน)</span>`;
+                }
+            }
+
+            // เพิ่ม class 'urgent' เพื่อเปลี่ยนสีกรอบสำหรับยา 14 วัน
+            const cardClass = type.maxDays === 14 ? 'card urgent' : 'card';
+
+            htmlContent += `
+                <div class="${cardClass}">
+                    <b>${type.name}</b><br>
+                    จ่ายยาจำนวน: <span class="highlight">${totalItems}</span> ${type.unitName}
+                    <div class="note">${noteHTML}</div>
+                </div>
+            `;
+        });
+
+        cardsContainer.innerHTML = htmlContent;
+        resultBox.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
